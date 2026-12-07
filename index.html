@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lacquer — press your year</title>
+  <meta name="claude:search" content="A university prototype website for a vinyl pressing service that turns a year of listening into one personal record. The landing page shows record sleeves drifting through 3D space on a dark stage, with a glass header and a pill navigation at the bottom. Below it sits a 3D turntable, stats, a mood crate, a customizer and a mock shop." />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="icon" type="image/png" sizes="64x64" href="favicon.png" />
+  <link rel="apple-touch-icon" href="favicon.png" />
+  <meta name="description" content="A university prototype: connect your listening history and press it into a personal record." />
+
+  <!-- Fonts: Archivo (display, variable width), Hanken Grotesk (interface), IBM Plex Mono (liner-note labels), Reenie Beanie (pen notes) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Hanken+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Reenie+Beanie&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<!-- data-mood controls the whole colour theme. It starts "neutral"
+     and is changed by script.js after the fake Spotify connection. -->
+<body data-mood="neutral">
+
+  <!-- =====================================================
+       HEADER & NAVIGATION
+       ===================================================== -->
+  <header class="ix-header" id="siteHeader">
+    <div class="ix-clock" aria-label="Local time in Madrid"><time id="ixTime">--:--</time><span>Madrid</span></div>
+
+    <a href="#index" class="ix-mark" aria-label="Lacquer, back to the top"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="currentColor"/><g fill="none" stroke="var(--ix-ink-bg,#151110)" stroke-opacity=".55" stroke-width=".9"><circle cx="24" cy="24" r="19.5"/><circle cx="24" cy="24" r="16.5"/><circle cx="24" cy="24" r="13.5"/></g><circle cx="24" cy="24" r="8.6" fill="var(--accent)"/><path d="M24 15.4 A8.6 8.6 0 0 1 32.6 24" fill="none" stroke="#f6efe0" stroke-opacity=".5" stroke-width="1"/><circle cx="24" cy="24" r="1.6" fill="var(--ix-ink-bg,#151110)"/></svg></a>
+
+    <div class="ix-actions">
+      <button class="ix-link js-connect"><span class="js-connect-label">Connect Spotify</span><span class="ix-arrow" aria-hidden="true">↗</span></button>
+      <button class="ix-link cart-toggle requires-connection" id="cartToggle" aria-label="Open cart">
+        Cart <span class="cart-count" id="cartCount">0</span>
+      </button>
+    </div>
+
+    <!-- Groove pattern under the bar (like the wave strip on the reference) -->
+    <span class="ix-groove" aria-hidden="true"></span>
+  </header>
+
+  <!-- Dot cursor (desktop only, see stage.js) -->
+  <div class="ix-cursor" id="ixCursor" aria-hidden="true"></div>
+
+  <main>
+
+    <!-- =====================================================
+         0. INDEX STAGE
+         Full-screen landing: a short statement, then record
+         sleeves drifting through 3D space (stage.js).
+         ===================================================== -->
+    <section id="index" class="ix-stage" aria-label="Lacquer">
+      <div class="ix-hero">
+        <span class="ix-hero__mark" aria-hidden="true"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="currentColor"/><g fill="none" stroke="var(--ix-ink-bg,#151110)" stroke-opacity=".55" stroke-width=".9"><circle cx="24" cy="24" r="19.5"/><circle cx="24" cy="24" r="16.5"/><circle cx="24" cy="24" r="13.5"/></g><circle cx="24" cy="24" r="8.6" fill="var(--accent)"/><path d="M24 15.4 A8.6 8.6 0 0 1 32.6 24" fill="none" stroke="#f6efe0" stroke-opacity=".5" stroke-width="1"/><circle cx="24" cy="24" r="1.6" fill="var(--ix-ink-bg,#151110)"/></svg></span>
+        <div class="ix-hero__copy">
+          <p class="eyebrow">Lacquer No.01 — A record of your year</p>
+          <h1>Your year of listening, pressed onto <em>one record.</em></h1>
+          <div class="ix-hero__actions">
+            <button class="btn btn--primary ix-start" id="ixStart"><span class="btn__dot" aria-hidden="true"></span>Connect Spotify</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="ix-carousel" id="ixCarousel" role="region" aria-label="Records and pages. Use the arrow keys to move through them.">
+        <div class="ix-scene" id="ixScene"></div>
+      </div>
+
+      <aside class="ix-info" id="ixInfo" aria-hidden="true" data-visible="false">
+        <p class="ix-info__title"></p>
+        <p class="ix-info__sub"></p>
+      </aside>
+
+      <footer class="ix-foot">
+        <p>©2026 Lacquer · 33⅓ RPM</p>
+        <a href="#home">Press your year <span aria-hidden="true">↓</span></a>
+      </footer>
+    </section>
+
+    <!-- =====================================================
+         1. LANDING / HERO
+         ===================================================== -->
+    <section id="home" class="hero">
+      <div class="ridge" id="heroRidge" aria-hidden="true"></div>
+      <!-- Giant faded wordmark: sits behind the 3D player, like the type in a product-launch page -->
+      <div class="hero__word" aria-hidden="true">Lacquer</div>
+      <p class="eyebrow hero__eyebrow">Side A — A record of your year</p>
+
+      <div class="hero__visual reveal">
+        <div class="turntable3d" id="turntable3d" data-fill>
+          <canvas id="ttCanvas" aria-label="3D record player. Drag the tonearm onto the record to play."></canvas>
+          <div class="tt-tip" id="ttTip" aria-hidden="true"></div>
+          <p class="tt-hint">Press Play. Or drag the arm onto the record, and click a floating note to pick a song.</p>
+        </div>
+        <div class="tt-ui">
+            <button class="btn btn--primary" id="ttPlay">Play</button>
+            <button class="pill" id="ttPrev" aria-label="Previous song">‹ Prev</button>
+            <button class="pill" id="ttNext" aria-label="Next song">Next ›</button>
+            <button class="pill is-active" id="ttNoise">Crackle on</button>
+            <button class="pill" id="ttGravity">Float the record</button>
+            <span class="tt-styles" role="group" aria-label="Vinyl style"><button class="pill is-active" data-vstyle="classic">Classic</button><button class="pill" data-vstyle="swirl">Swirl</button><button class="pill" data-vstyle="clear">Clear</button><button class="pill" data-vstyle="painted">Painted</button></span>
+          </div>
+        <img class="hero__photo photo" src="img/hero.jpg" alt="A vinyl record spinning on a turntable" />
+        <span class="hero__star hero__star--a" aria-hidden="true"></span>
+        <span class="hero__star hero__star--b" aria-hidden="true"></span>
+        <!-- Spinning sticker: also a Connect button -->
+        <button class="badge js-connect" aria-label="Connect Spotify">
+          <svg viewBox="0 0 200 200" aria-hidden="true">
+            <defs><path id="badgeCircle" d="M100,100 m-76,0 a76,76 0 1,1 152,0 a76,76 0 1,1 -152,0"/></defs>
+            <text><textPath href="#badgeCircle" startOffset="0">CONNECT SPOTIFY ✦ PRESS YOUR YEAR ✦ CONNECT SPOTIFY ✦ PRESS YOUR YEAR ✦</textPath></text>
+          </svg>
+          <span class="badge__play" aria-hidden="true"></span>
+        </button>
+        <div class="sleeve-stage sleeve-stage--hero">
+          <!-- Vinyl (sits behind the sleeve, slides out on hover) -->
+          <div class="vinyl vinyl--idle">
+            <div class="vinyl__disc">
+              <div class="vinyl__label">
+                <span class="vinyl__label-brand">Lacquer</span>
+                <span class="vinyl__label-title" data-bind="recordTitle"></span>
+                <span class="vinyl__label-meta">33⅓ · Side A</span>
+              </div>
+            </div>
+            <span class="vinyl__hole"></span>
+            <span class="vinyl__shine"></span>
+          </div>
+          <!-- Sleeve -->
+          <div class="sleeve">
+            <span class="sleeve__brand">Lacquer — No. 01</span>
+            <div class="sleeve__text">
+              <span class="sleeve__title" data-bind="recordTitle">Your Year</span>
+              <span class="sleeve__subtitle" data-bind="recordSubtitle">Ten songs, one record</span>
+            </div>
+            <span class="sleeve__note" data-bind="recordNote">Side A · Side B</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero__copy">
+        <h2 class="display">Your music, pressed into something <em>personal.</em></h2>
+        <p class="lede">Connect your listening history and we'll cut your ten most-played songs onto a record that looks the way your year felt.</p>
+        <div class="hero__actions">
+          <button class="btn btn--primary js-connect">
+            <span class="btn__dot" aria-hidden="true"></span>
+            <span class="js-connect-label">Connect Spotify</span>
+          </button>
+          <span class="hint">Prototype — no login, the connection is simulated.</span>
+        </div>
+      </div>
+
+      <a class="hero__scroll mono" href="#moods" aria-label="Scroll to explore">Scroll to explore</a>
+
+      <p class="hero__strip mono">10 songs · 2 sides · 1 mood · pressed once</p>
+    </section>
+    <figure class="band">
+      <img class="photo" src="img/store.jpg" alt="Shelves of vinyl records in a record store" />
+      <figcaption class="mono">Ten songs · two sides · one record, pressed once</figcaption>
+    </figure>
+    <!-- Scrolling ticker -->
+    <div class="marquee" aria-hidden="true">
+      <div class="marquee__track">
+        <span>Press play ✦ Press memory ✦ 33⅓ RPM ✦ Your year, on wax ✦ Drop the needle ✦ Ten songs, one record ✦ Press play ✦ Press memory ✦ 33⅓ RPM ✦ Your year, on wax ✦ Drop the needle ✦ Ten songs, one record ✦ </span>
+        <span>Press play ✦ Press memory ✦ 33⅓ RPM ✦ Your year, on wax ✦ Drop the needle ✦ Ten songs, one record ✦ Press play ✦ Press memory ✦ 33⅓ RPM ✦ Your year, on wax ✦ Drop the needle ✦ Ten songs, one record ✦ </span>
+      </div>
+    </div>
+
+    <!-- =====================================================
+         1b. FIVE POSSIBLE RECORDS (mood preview strip)
+         Each card sets its own data-mood, so it picks up that
+         mood's colours from style.css section 1.
+         ===================================================== -->
+    <section id="moods" class="section moods">
+      <div class="moods__head reveal">
+        <p class="eyebrow">One year · five possible records</p>
+        <p class="moods__sub">The whole site repaints itself around your dominant mood.</p>
+      </div>
+      <div class="moods__grid reveal" id="moodStrip">
+        <button class="mood-card" data-mood="happy"><span class="mood-card__disc"></span><span class="mood-card__name">Happy</span><span class="mood-card__vinyl">Amber haze</span></button>
+        <button class="mood-card" data-mood="calm"><span class="mood-card__disc"></span><span class="mood-card__name">Calm</span><span class="mood-card__vinyl">Sage mist</span></button>
+        <button class="mood-card" data-mood="melancholic"><span class="mood-card__disc"></span><span class="mood-card__name">Melancholic</span><span class="mood-card__vinyl">Midnight blue</span></button>
+        <button class="mood-card" data-mood="romantic"><span class="mood-card__disc"></span><span class="mood-card__name">Romantic</span><span class="mood-card__vinyl">Wine red</span></button>
+        <button class="mood-card" data-mood="intense"><span class="mood-card__disc"></span><span class="mood-card__name">Intense</span><span class="mood-card__vinyl">Obsidian</span></button>
+      </div>
+    </section>
+
+
+    <!-- =====================================================
+         2. YOUR RECORD (vinyl + tracklist)
+         ===================================================== -->
+    <section id="record" class="section record requires-connection">
+      <div class="record__stage">
+        <div class="turntable reveal">
+          <div class="vinyl vinyl--player">
+            <div class="vinyl__disc">
+              <div class="vinyl__label">
+                <span class="vinyl__label-brand">Lacquer</span>
+                <span class="vinyl__label-title" data-bind="recordTitle"></span>
+                <span class="vinyl__label-meta">33⅓ · Side A</span>
+              </div>
+            </div>
+            <span class="vinyl__hole"></span>
+            <span class="vinyl__shine"></span>
+          </div>
+        </div>
+        <div class="polas" id="polas" aria-label="Albums on your record"></div>
+      </div>
+
+      <div class="record__info">
+        <p class="eyebrow reveal">1 — Your record</p>
+        <h2 class="display display--md reveal" data-bind="recordTitle"></h2>
+        <p class="record__for reveal">Pressed for <span data-bind="name"></span>, <span data-bind="year"></span></p>
+        <p class="record__quote reveal" data-bind="moodDescription"></p>
+
+        <dl class="meta reveal">
+          <div><dt>Mood</dt><dd data-bind="moodLabel"></dd></div>
+          <div><dt>Genre</dt><dd data-bind="topGenre"></dd></div>
+          <div><dt>Tracks</dt><dd data-bind="trackCount"></dd></div>
+          <div><dt>Runtime</dt><dd data-bind="runtime"></dd></div>
+        </dl>
+
+        <div class="tracklist-head reveal">
+          <h3 class="label-heading">Tracklist</h3>
+          <span class="hint">Press a song to spin it. Press "Listen" to listen to the full song on Spotify.</span>
+        </div>
+        <!-- Filled in by renderTracklist() in script.js -->
+        <ol class="tracklist reveal" id="tracklist"></ol>
+
+        <button class="btn btn--primary js-connect reveal"><span class="btn__dot" aria-hidden="true"></span><span class="js-connect-label">Play your record</span></button>
+        <a href="#customize" class="text-link reveal">Not quite you? Change the mood →</a>
+      </div>
+    </section>
+
+
+    
+
+        <figure class="band requires-connection">
+      <img class="photo" src="img/digging.jpg" alt="" loading="lazy" />
+      <figcaption class="mono">Your year, played in the dark. Digging through ten songs.</figcaption>
+    </figure>
+
+    <!-- =====================================================
+         3. MUSIC PROFILE
+         ===================================================== -->
+    <section id="profile" class="section section--dark profile requires-connection">
+      <img class="profile__portrait photo" src="img/portrait.jpg" alt="" loading="lazy" />
+      <div class="profile__head">
+        <div>
+          <p class="eyebrow reveal">2 — Your stats</p>
+          <h2 class="display display--md reveal">Your year had a <em>soundtrack.</em></h2>
+        </div>
+        <blockquote class="profile__statement reveal" data-bind="personality"></blockquote>
+      </div>
+
+      <div class="stats reveal">
+        <div class="stat stat--hero">
+          <span class="stat__label" data-bind="hoursLabel">Hours listened</span>
+          <span class="stat__value stat__value--xl" data-bind="listeningHours"></span>
+          <span class="stat__note" data-bind="hoursNote"></span>
+        </div>
+        <div class="stat">
+          <span class="stat__label">Top artist</span>
+          <span class="stat__value" data-bind="topArtist"></span>
+        </div>
+        <div class="stat">
+          <span class="stat__label">Top genre</span>
+          <span class="stat__value" data-bind="topGenre"></span>
+        </div>
+        <div class="stat">
+          <span class="stat__label">Top track</span>
+          <span class="stat__value" data-bind="topTrack"></span>
+          <span class="stat__note" data-bind="topTrackMeta"></span>
+        </div>
+        <div class="stat">
+          <span class="stat__label">Most active</span>
+          <span class="stat__value" data-bind="peakTime"></span>
+          <span class="stat__note">The late shift.</span>
+        </div>
+      </div>
+
+      <div class="charts reveal">
+        <div class="chart">
+          <div class="chart__head">
+            <h3 class="label-heading">When you listen</h3>
+            <span class="hint">Peak: <span data-bind="peakTime"></span></span>
+          </div>
+          <!-- Filled in by renderCharts() -->
+          <div class="hours" id="hoursChart"></div>
+          <div class="hours__axis mono"><span>12 am</span><span>6 am</span><span>12 pm</span><span>6 pm</span><span>11 pm</span></div>
+        </div>
+      </div>
+
+      <div class="moodmap reveal">
+        <div class="moodmap__list">
+          <h3 class="label-heading">How we read your mood</h3>
+          <!-- Filled in by renderProfile() -->
+          <ul id="moodBreakdown"></ul>
+          <p class="moodmap__note">Every top track carries a mood tag. The most frequent one decides your record's colours.</p>
+        </div>
+        <div class="moodmap__energy">
+          <h3 class="label-heading">Energy score</h3>
+          <p class="stat__value stat__value--xl"><span data-bind="energyScore"></span><small>/100</small></p>
+          <div class="meter"><span id="energyFill"></span></div>
+          <p class="moodmap__note">Average energy across your ten songs. Low numbers mean slow, soft, late-night.</p>
+        </div>
+      </div>
+    </section>
+
+
+    <figure class="band requires-connection">
+      <img class="photo" src="img/sleeve-shelf.jpg" alt="" loading="lazy" />
+      <figcaption class="mono">Five pressings, one for every mood.</figcaption>
+    </figure>
+
+    <!-- =====================================================
+         2b. YOUR CRATE (cover-flow of the five pressings)
+         ===================================================== -->
+    <section id="crate" class="section crate requires-connection">
+      <div class="disc-cluster" aria-hidden="true"><i style="--c:#b9c6e0;--s:150px;--x:0;--y:0"></i><i style="--c:#2b2420;--s:130px;--x:120px;--y:30px"></i><i style="--c:#e3d2b8;--s:170px;--x:40px;--y:90px"></i><i style="--c:#c9683a;--s:140px;--x:-70px;--y:130px"></i><i style="--c:#e2b878;--s:150px;--x:100px;--y:190px"></i><i style="--c:#7b8a68;--s:120px;--x:-20px;--y:250px"></i></div>
+      <div class="crate__head">
+        <div>
+          <p class="eyebrow reveal">3 — Other moods</p>
+          <h2 class="display display--md reveal">Flip through <em>the stack.</em></h2>
+        </div>
+        <p class="lede reveal">Five pressings, one for every mood. Pick one and it drops onto the player.</p>
+      </div>
+      <div class="crate__stage reveal">
+        <button class="crate__nav crate__nav--prev" id="cratePrev" aria-label="Previous record">‹</button>
+        <!-- Filled in by renderCrate() -->
+        <div class="crate__flow" id="crateFlow"></div>
+        <button class="crate__nav crate__nav--next" id="crateNext" aria-label="Next record">›</button>
+      </div>
+      <p class="crate__caption mono" id="crateCaption" aria-live="polite"></p>
+    </section>
+
+
+    <figure class="band requires-connection">
+      <img class="photo" src="img/player-tea.jpg" alt="" loading="lazy" />
+      <figcaption class="mono">Make it yours. A record is a small object.</figcaption>
+    </figure>
+
+    <!-- =====================================================
+         4. CUSTOMIZE YOUR VINYL
+         ===================================================== -->
+    <section id="customize" class="section section--dark customize requires-connection">
+      <div class="customize__controls">
+        <p class="eyebrow reveal">4 — Customize</p>
+        <h2 class="display display--md reveal">Make it <em>yours.</em></h2>
+
+        <fieldset class="field reveal">
+          <legend class="label-heading">Mood</legend>
+          <div class="pills" id="moodPills">
+            <button class="pill pill--spotify" data-mood-choice="auto">Use my Spotify mood</button>
+            <button class="pill" data-mood-choice="happy">Happy</button>
+            <button class="pill" data-mood-choice="calm">Calm</button>
+            <button class="pill" data-mood-choice="melancholic">Melancholic</button>
+            <button class="pill" data-mood-choice="romantic">Romantic</button>
+            <button class="pill" data-mood-choice="intense">Intense</button>
+          </div>
+          <p class="field__hint" id="moodStatus"></p>
+        </fieldset>
+
+        <fieldset class="field reveal">
+          <legend class="label-heading">Vinyl colour</legend>
+          <div class="swatches" id="vinylSwatches">
+            <button class="swatch" data-color="" data-name="" style="--swatch: var(--mood-vinyl)"><i></i>Mood</button>
+            <button class="swatch" data-color="#141210" data-name="Jet black" style="--swatch:#141210"><i></i>Jet</button>
+            <button class="swatch" data-color="#d4892a" data-name="Amber" style="--swatch:#d4892a"><i></i>Amber</button>
+            <button class="swatch" data-color="#94a585" data-name="Sage" style="--swatch:#94a585"><i></i>Sage</button>
+            <button class="swatch" data-color="#4f6378" data-name="Dusk blue" style="--swatch:#4f6378"><i></i>Dusk</button>
+            <button class="swatch" data-color="#6a1e2c" data-name="Oxblood" style="--swatch:#6a1e2c"><i></i>Oxblood</button>
+            <button class="swatch" data-color="#e6dccb" data-name="Bone" style="--swatch:#e6dccb"><i></i>Bone</button>
+          </div>
+        </fieldset>
+
+        <fieldset class="field reveal">
+          <legend class="label-heading">Sleeve colour</legend>
+          <div class="swatches" id="sleeveSwatches">
+            <button class="swatch" data-color="" style="--swatch: var(--mood-sleeve)"><i></i>Mood</button>
+            <button class="swatch" data-color="#ece3d2" style="--swatch:#ece3d2"><i></i>Paper</button>
+            <button class="swatch" data-color="#1c1a18" style="--swatch:#1c1a18"><i></i>Ink</button>
+            <button class="swatch" data-color="#d5a29c" style="--swatch:#d5a29c"><i></i>Rose</button>
+            <button class="swatch" data-color="#34495e" style="--swatch:#34495e"><i></i>Ocean</button>
+            <button class="swatch" data-color="#d3a03a" style="--swatch:#d3a03a"><i></i>Mustard</button>
+          </div>
+        </fieldset>
+
+        <fieldset class="field reveal cover-field" id="coverField">
+          <legend class="label-heading">Cover image</legend>
+          <div class="cover-up">
+            <input type="file" id="coverInput" class="sr-only" accept="image/*" />
+            <label for="coverInput" class="btn btn--ghost cover-up__btn">Upload an image</label>
+            <img class="cover-up__thumb" id="coverThumb" alt="" hidden />
+            <button type="button" class="text-link" id="coverRemove" hidden>Remove</button>
+          </div>
+          <p class="field__hint" id="coverStatus">Your photo becomes the sleeve. It's cropped square from the centre and never leaves your device. You can also drop an image on the preview.</p>
+        </fieldset>
+
+        <div class="reveal">
+          <label class="field field--text">
+            <span class="label-heading">Record title</span>
+            <input type="text" id="inputTitle" maxlength="28" autocomplete="off" />
+          </label>
+          <label class="field field--text">
+            <span class="label-heading">Subtitle</span>
+            <input type="text" id="inputSubtitle" maxlength="44" autocomplete="off" />
+          </label>
+          <label class="field field--text">
+            <span class="label-heading">Small text on the sleeve</span>
+            <input type="text" id="inputNote" maxlength="48" autocomplete="off" />
+          </label>
+        </div>
+
+        <button class="text-link reveal" id="resetCustom">↺ Reset to my Spotify record</button>
+      </div>
+
+      <div class="customize__preview">
+        <div class="preview-sticky">
+          <div class="sleeve-stage">
+            <div class="vinyl vinyl--idle">
+              <div class="vinyl__disc">
+                <div class="vinyl__label">
+                  <span class="vinyl__label-brand">Lacquer</span>
+                  <span class="vinyl__label-title" data-bind="recordTitle"></span>
+                  <span class="vinyl__label-meta">33⅓ · Side A</span>
+                </div>
+              </div>
+              <span class="vinyl__hole"></span>
+              <span class="vinyl__shine"></span>
+            </div>
+            <div class="sleeve">
+              <span class="sleeve__brand">Lacquer — No. 01</span>
+              <div class="sleeve__text">
+                <span class="sleeve__title" data-bind="recordTitle"></span>
+                <span class="sleeve__subtitle" data-bind="recordSubtitle"></span>
+              </div>
+              <span class="sleeve__note" data-bind="recordNote"></span>
+            </div>
+          </div>
+          <p class="preview-caption mono">Live preview — <span data-bind="vinylName"></span> vinyl</p>
+        </div>
+      </div>
+    </section>
+
+
+
+    <figure class="band requires-connection">
+      <img class="photo" src="img/covers-rug.jpg" alt="" loading="lazy" />
+      <figcaption class="mono">Spread them out, pick a side, show someone.</figcaption>
+    </figure>
+
+    <!-- =====================================================
+         4b. SHARE YOUR RECORD
+         ===================================================== -->
+    <section id="share" class="section share requires-connection">
+      <div class="share__copy">
+        <p class="eyebrow reveal">5 — Share</p>
+        <h2 class="display display--md reveal">Show off your <em>record.</em></h2>
+        <p class="lede reveal">A story-sized card in your mood's colours, with your title, hours and top artist. It follows every change you make in Customize.</p>
+        <div class="share__actions reveal">
+          <button class="btn btn--primary" id="downloadCard">Download image</button>
+          <button class="btn btn--ghost" id="copyLink">Copy link</button>
+        </div>
+        <p class="hint reveal" id="shareStatus" aria-live="polite">Exports a 1080 × 1350 PNG.</p>
+      </div>
+      <div class="share__visual reveal">
+        <div class="share-card">
+          <div class="share-card__top mono"><span>Lacquer — No. 01</span><span data-bind="year"></span></div>
+          <div class="share-card__disc"></div>
+          <div class="share-card__bottom">
+            <p class="share-card__title" data-bind="recordTitle"></p>
+            <p class="share-card__sub"><span data-bind="vinylName"></span> · <span data-bind="moodLabel"></span></p>
+            <div class="share-card__stats mono">
+              <span><span data-bind="listeningHours"></span> <span data-bind="hoursUnit">hrs</span></span>
+              <span data-bind="topArtist"></span>
+              <span data-bind="peakTime"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <figure class="band requires-connection">
+      <img class="photo" src="img/cozy.jpg" alt="" loading="lazy" />
+      <figcaption class="mono">Pressed once, for you.</figcaption>
+    </figure>
+
+    <!-- =====================================================
+         5. ORDER YOUR VINYL (mock store)
+         ===================================================== -->
+    <section id="order" class="section section--dark order requires-connection">
+      <div class="order__visual reveal">
+        <div class="sleeve-stage sleeve-stage--order">
+          <div class="vinyl vinyl--idle">
+            <div class="vinyl__disc">
+              <div class="vinyl__label">
+                <span class="vinyl__label-brand">Lacquer</span>
+                <span class="vinyl__label-title" data-bind="recordTitle"></span>
+                <span class="vinyl__label-meta">33⅓ · Side A</span>
+              </div>
+            </div>
+            <span class="vinyl__hole"></span>
+            <span class="vinyl__shine"></span>
+          </div>
+          <div class="sleeve">
+            <span class="sleeve__brand">Lacquer — No. 01</span>
+            <div class="sleeve__text">
+              <span class="sleeve__title" data-bind="recordTitle"></span>
+              <span class="sleeve__subtitle" data-bind="recordSubtitle"></span>
+            </div>
+            <span class="sleeve__note" data-bind="recordNote"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="order__details">
+        <p class="eyebrow reveal">6 — Buy</p>
+        <h2 class="display display--md reveal">Some songs deserve more than a <em>playlist.</em></h2>
+
+        <div class="order__product reveal">
+          <h3 class="order__title" data-bind="recordTitle"></h3>
+          <p class="order__subtitle" data-bind="recordSubtitle"></p>
+
+          <dl class="meta meta--order">
+            <div><dt>Format</dt><dd>12″ · 180g</dd></div>
+            <div><dt>Colour</dt><dd data-bind="vinylName"></dd></div>
+            <div><dt>Mood</dt><dd data-bind="moodLabel"></dd></div>
+            <div><dt>Edition</dt><dd>1 of 1</dd></div>
+          </dl>
+
+          <div class="order__tracks">
+            <div><h4 class="label-heading">Side A</h4><ol id="sideA"></ol></div>
+            <div><h4 class="label-heading">Side B</h4><ol id="sideB" start="6"></ol></div>
+          </div>
+
+          <div class="order__buy">
+            <span class="price" id="orderPrice">€34</span>
+            <div class="qty" aria-label="Quantity">
+              <button id="qtyMinus" aria-label="Fewer">−</button>
+              <span id="qtyValue">1</span>
+              <button id="qtyPlus" aria-label="More">+</button>
+            </div>
+            <button class="btn btn--primary" id="addToCart">Add to cart</button>
+          </div>
+          <p class="hint">Mock store. Nothing is charged and nothing is shipped.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+
+  <!-- =====================================================
+       FOOTER
+       ===================================================== -->
+  <figure class="band requires-connection">
+    <img class="photo" src="img/digging.jpg" alt="" loading="lazy" />
+    <figcaption class="mono">Press play. Press memory.</figcaption>
+  </figure>
+  <footer class="site-footer section--dark">
+    <p class="footer__big">Press play. <em>Press memory.</em></p>
+    <div class="footer__row">
+      <span class="wordmark wordmark--small">Lacquer<sup>No.01</sup></span>
+      <span class="hint">A university prototype for Apps &amp; Web Design. Spotify data is simulated; no account is accessed.</span>
+    </div>
+  </footer>
+
+
+  <!-- =====================================================
+       FAKE SPOTIFY CONNECTION OVERLAY
+       ===================================================== -->
+  <div class="connect" id="connectOverlay" aria-hidden="true" role="dialog" aria-label="Connecting to Spotify">
+    <div class="connect__inner">
+      <div class="connect__record">
+        <div class="vinyl vinyl--loading">
+          <div class="vinyl__disc">
+            <div class="vinyl__label"><span class="vinyl__label-brand">Lacquer</span></div>
+          </div>
+          <span class="vinyl__hole"></span>
+          <span class="vinyl__shine"></span>
+        </div>
+      </div>
+      <p class="eyebrow">Lacquer × Spotify</p>
+      <!-- Steps are written in by startConnection() -->
+      <ol class="connect__steps" id="connectSteps" aria-live="polite"></ol>
+      <div class="connect__bar"><span id="connectProgress"></span></div>
+      <p class="connect__done">✓ Spotify connected — welcome, <span data-bind="name"></span>.</p>
+    </div>
+  </div>
+
+
+  <!-- =====================================================
+       NOW PLAYING BAR
+       ===================================================== -->
+  <div class="player requires-connection" id="player" aria-label="Now playing">
+    <div class="player__art"><span id="playerSide">A1</span></div>
+    <div class="player__meta">
+      <span class="player__title" id="playerTitle"></span>
+      <span class="player__artist" id="playerArtist"></span>
+      <a class="player__listen" id="playerListen" href="https://open.spotify.com" target="_blank" rel="noopener">Listen to the full song ↗</a>
+    </div>
+    <div class="player__controls">
+      <button id="prevBtn" aria-label="Previous track">
+        <svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM9.5 12 19 5v14z"/></svg>
+      </button>
+      <button id="playBtn" class="player__play" aria-label="Play">
+        <svg class="icon-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+        <svg class="icon-pause" viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>
+      </button>
+      <button id="nextBtn" aria-label="Next track">
+        <svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM5 5l9.5 7L5 19z"/></svg>
+      </button>
+    </div>
+    <div class="player__progress">
+      <span id="timeCurrent">0:00</span>
+      <div class="progress" id="progressBar" role="slider" aria-label="Seek"><span id="progressFill"></span></div>
+      <span id="timeTotal">0:00</span>
+    </div>
+  </div>
+
+
+  <!-- Spotify embedded player (filled in by script.js when playbackMode is "spotify") -->
+  <div class="spotify-dock requires-connection" id="spotifyDock" hidden>
+    <div id="spotifyEmbed"></div>
+  </div>
+
+  <!-- =====================================================
+       CART DRAWER
+       ===================================================== -->
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
+  <aside class="drawer" id="cartDrawer" aria-hidden="true" aria-label="Cart">
+    <header class="drawer__head">
+      <h2 class="drawer__title">Your cart</h2>
+      <button class="text-link" id="closeCart">Close ✕</button>
+    </header>
+    <!-- Filled in by renderCart() -->
+    <div class="drawer__body" id="cartBody"></div>
+  </aside>
+
+
+  <!-- =====================================================
+       LAB: intro scenes (experiment) + switches panel
+       ===================================================== -->
+  <div class="scenes" id="scenes" aria-hidden="true" role="dialog" aria-label="Your year in four scenes">
+    <div class="scenes__stage" id="scenesStage"></div>
+    <div class="scenes__ui">
+      <button class="scenes__help" id="scenesSkip"><span class="mascot" aria-hidden="true"></span>Need help? Skip intro</button>
+      <div class="scenes__dots" id="scenesDots" aria-hidden="true"></div>
+      <button class="btn btn--primary" id="scenesNext">Next</button>
+    </div>
+  </div>
+
+  <div class="story" id="story" hidden role="dialog" aria-modal="true" aria-label="Song story">
+    <div class="story__paper" id="storyPaper"></div>
+  </div>
+
+  <div class="lab" id="lab" hidden>
+    <button class="lab__toggle" id="labToggle" aria-expanded="false" aria-controls="labPanel">Lab</button>
+    <div class="lab__panel" id="labPanel" hidden>
+      <p class="lab__title">Experiments</p>
+      <label><input type="checkbox" data-lab="scenes" checked> Intro scenes after connecting</label>
+      <label><input type="checkbox" data-lab="gravity" checked> Delete gravity in the player</label>
+      <label><input type="checkbox" data-lab="collage"> Collage + heavy grain look</label>
+      <button class="lab__replay" id="labReplay">Replay intro</button>
+    </div>
+  </div>
+
+  <!-- =====================================================
+       BOTTOM NAVIGATION (pill, like the reference)
+       ===================================================== -->
+  <nav class="ix-nav" aria-label="Main">
+    <a href="#index" aria-current="page" style="--nav-accent:#e8d9c0;--nav-fill:#4a2a24">Index</a>
+    <a href="#home" style="--nav-accent:#f0a35e;--nav-fill:#5a3317">Player</a>
+    <a href="#moods" class="ix-nav__pre" style="--nav-accent:#d8aaa4;--nav-fill:#552a2f">Moods</a>
+    <a href="#record" class="requires-connection" style="--nav-accent:#b9c4a8;--nav-fill:#36412c">Record</a>
+    <a href="#profile" class="requires-connection" style="--nav-accent:#b9c8d6;--nav-fill:#2d3a47">Stats</a>
+    <a href="#crate" class="requires-connection" style="--nav-accent:#d8aaa4;--nav-fill:#552a2f">Crate</a>
+    <a href="#customize" class="requires-connection" style="--nav-accent:#f1d27a;--nav-fill:#4f4219">Make</a>
+    <a href="#share" class="requires-connection" style="--nav-accent:#e8d9c0;--nav-fill:#4a3f33">Share</a>
+    <a href="#order" class="requires-connection" style="--nav-accent:#e04a2f;--nav-fill:#4d1d14">Buy</a>
+  </nav>
+
+  <!-- Film-grain texture over the whole page -->
+  <div class="grain" aria-hidden="true"></div>
+
+  <!-- Mock data first, then the logic that uses it -->
+  <script src="three.min.js"></script>
+  <script src="data.js"></script>
+  <script src="script.js"></script>
+  <script src="turntable.js"></script>
+  <script src="stage.js"></script>
+</body>
+</html>
